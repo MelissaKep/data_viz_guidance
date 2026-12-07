@@ -173,6 +173,9 @@
     .chat-launcher:hover {
       background: #163b5c;
     }
+    .chat-launcher.is-hidden {
+      display: none;
+    }
     /* -----------------------------------------------------
        CHAT WINDOW
        -----------------------------------------------------
@@ -1198,7 +1201,7 @@
          ===================================================== */
       launcher.addEventListener("click", () => {
         chatWindow.classList.add("open");
-        launcher.style.display = "none";
+        launcher.classList.add("is-hidden");
         questionInput.focus();
       });
       expandButton.addEventListener("click", () => {
@@ -1217,7 +1220,7 @@
         expandButton.title = "Expand assistant";
         expandButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
         chatWindow.classList.remove("open");
-        launcher.style.display = "block";
+        launcher.classList.remove("is-hidden");
       });
       /* =====================================================
          9.5 START A NEW CONVERSATION
@@ -1721,9 +1724,19 @@
         createMessage(question, "user");
         questionInput.value = "";
         /* -----------------------------------------------
-           STEP 5: CREATE ASSISTANT RESPONSE CONTAINER
+           STEP 5: PREPARE ASSISTANT RESPONSE CONTAINER
+           -----------------------------------------------
+           Create the assistant bubble only when actual
+           response text or a downloadable artifact arrives.
+           This prevents an empty bubble during processing.
            ----------------------------------------------- */
-        const answerElement = createMessage("", "assistant");
+        let answerElement = null;
+        const ensureAnswerElement = () => {
+          if (!answerElement) {
+            answerElement = createMessage("", "assistant");
+          }
+          return answerElement;
+        };
         const statusElement = addStatus("Connecting to the assistant...");
         /*
          * Variables used to collect information returned
@@ -1842,7 +1855,7 @@
                 case "answer":
                   if (typeof event.answer === "string") {
                     answerText += event.answer;
-                    updateAssistantAnswer(answerElement, answerText);
+                    updateAssistantAnswer(ensureAnswerElement(), answerText);
                     messages.scrollTop = messages.scrollHeight;
                   }
                   break;
@@ -1868,7 +1881,7 @@
                 case "end":
                   completed = true;
                   findArtifacts(event).forEach(artifact => {
-                    addArtifact(artifact, answerElement);
+                    addArtifact(artifact, ensureAnswerElement());
                   });
                   break;
                 /* -------------------------------------
@@ -1908,7 +1921,7 @@
                 typeof finalEvent.answer === "string"
               ) {
                 answerText += finalEvent.answer;
-                updateAssistantAnswer(answerElement, answerText);
+                updateAssistantAnswer(ensureAnswerElement(), answerText);
               }
               if (
                 finalEvent.type === "source" &&
@@ -1919,7 +1932,7 @@
               if (finalEvent.type === "end") {
                 completed = true;
                 findArtifacts(finalEvent).forEach(artifact => {
-                  addArtifact(artifact, answerElement);
+                  addArtifact(artifact, ensureAnswerElement());
                 });
               }
             }
@@ -1931,18 +1944,20 @@
              returning readable text, display a message
              instead of leaving an empty response bubble.
              --------------------------------------------- */
-          if (
-            !answerText &&
-            !answerElement.querySelector(".chat-artifact")
-          ) {
-            answerElement.textContent = completed
-              ? "The assistant completed the request but did not return a text response."
-              : "The assistant did not return a readable answer.";
+          if (!answerElement) {
+            answerElement = createMessage(
+              completed
+                ? "The assistant completed the request but did not return a text response."
+                : "The assistant did not return a readable answer.",
+              "assistant"
+            );
           }
           /* ---------------------------------------------
              STEP 13: DISPLAY SOURCE REFERENCES
              --------------------------------------------- */
-          addSources(answerElement, sourceList);
+          if (sourceList.length) {
+            addSources(answerElement, sourceList);
+          }
           /* Remove temporary status message. */
           statusElement.remove();
         } catch (error) {
@@ -1960,7 +1975,7 @@
              --------------------------------------------- */
           console.error("DocsGPT chat error:", error);
           statusElement.remove();
-          if (!answerText) {
+          if (answerElement && !answerText) {
             answerElement.remove();
           }
           createMessage(
