@@ -329,27 +329,23 @@
       color: #1F4E79;
     }
 
-    /* New chat button styled to match the supplied reference. */
+    /* Icon-only New Chat button, with a transparent background. */
     #chat-new {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      min-height: 48px;
-      padding: 8px 14px;
+      width: 42px;
+      height: 42px;
+      padding: 5px;
       border: 0;
       border-radius: 8px;
-      background: #000;
-      color: #d1d1d1;
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 18px;
-      font-weight: 400;
-      line-height: 1;
-      white-space: nowrap;
+      background: transparent;
+      color: #666;
+      cursor: pointer;
     }
     #chat-new:hover {
-      background: #202020;
-      color: #fff;
+      background: transparent;
+      color: #1F4E79;
     }
     #chat-new svg {
       display: block;
@@ -814,7 +810,6 @@
                 stroke-linejoin="round"
               />
             </svg>
-            <span>New chat</span>
           </button>
           <!-- EXPAND / RESTORE CHAT BUTTON -->
           <button
@@ -1352,61 +1347,100 @@
          The frontend does not contain the DocsGPT API key.
          ===================================================== */
       function addArtifact(artifact, container) {
-        if (!artifact) return;
-        /* Retrieve the generated filename. */
+        if (!artifact || !container) return;
+
+        /* DocsGPT artifact tools may return artifact_id rather than id. */
+        const artifactId = artifact.artifact_id || artifact.id;
         const filename =
           artifact.filename ||
           artifact.title ||
           "Download file";
-        /* Retrieve the download URL returned by DocsGPT. */
-        let downloadUrl = artifact.download_url;
+        const version = artifact.version || 1;
+        let downloadUrl = artifact.download_url || artifact.url;
+
         /*
-         * Fallback:
-         * If DocsGPT returns an artifact ID but no download
-         * URL, construct the expected upstream artifact URL.
-         *
-         * This URL is then routed through the Cloudflare
-         * Worker instead of being accessed directly.
+         * DocsGPT's confirmed native download endpoint:
+         * /api/artifacts/{artifact_id}/download?version=1&disposition=url
+         * The Cloudflare Worker adds the DocsGPT Bearer token server-side.
          */
-        if (!downloadUrl && artifact.id) {
+        if (!downloadUrl && artifactId) {
           const upstreamUrl =
-            `https://gptcloud.arc53.com/api/artifacts/${encodeURIComponent(artifact.id)}/download` +
-            `?conversation_id=${encodeURIComponent(conversationId || "")}` +
-            `&version=${encodeURIComponent(artifact.version || 1)}`;
+            `https://gptcloud.arc53.com/api/artifacts/${encodeURIComponent(artifactId)}/download` +
+            `?version=${encodeURIComponent(version)}&disposition=url`;
           downloadUrl =
             `${ARTIFACT_ENDPOINT}?url=${encodeURIComponent(upstreamUrl)}`;
         }
+
         if (!downloadUrl) return;
-        /*
-         * Validate that the returned link belongs to the
-         * configured Cloudflare Worker.
-         *
-         * This prevents the interface from creating arbitrary
-         * external download links.
-         */
-        let parsedUrl;
+
+        /* Route native DocsGPT URLs through the Cloudflare Worker. */
         try {
-          parsedUrl = new URL(downloadUrl, WORKER_URL);
-        } catch {
+          const candidate = new URL(downloadUrl, WORKER_URL);
+          if (candidate.origin === new URL(WORKER_URL).origin) {
+            downloadUrl = candidate.href;
+          } else if (
+            candidate.origin === "https://gptcloud.arc53.com" &&
+            /^\/api\/artifacts\/[^/]+\/download$/.test(candidate.pathname)
+          ) {
+            downloadUrl = `${ARTIFACT_ENDPOINT}?url=${encodeURIComponent(candidate.href)}`;
+          } else {
+            console.error("Rejected artifact URL from an unexpected origin.");
+            return;
+          }
+        } catch (error) {
+          console.error("Invalid artifact download URL.", error);
           return;
         }
-        if (parsedUrl.origin !== new URL(WORKER_URL).origin) {
-          console.error("Rejected artifact URL from an unexpected origin.");
+
+        /* Avoid adding the same artifact card more than once. */
+        if (container.querySelector(`[data-artifact-id="${CSS.escape(String(artifactId || filename))}"]`)) {
           return;
         }
-        /* Create the downloadable file card. */
+
         const card = document.createElement("div");
         card.className = "chat-artifact";
+        if (artifactId) card.dataset.artifactId = String(artifactId);
+
         const link = document.createElement("a");
-        link.href = parsedUrl.href;
+        link.href = downloadUrl;
         link.textContent = `↓ Download ${filename}`;
         link.setAttribute("download", filename);
+        link.setAttribute("rel", "noopener");
+
         const details = document.createElement("small");
-        details.textContent = "Generated file";
+        const fileType = artifact.mime_type
+          ? artifact.mime_type.split("/").pop().toUpperCase()
+          : "Generated file";
+        const fileSize = Number.isFinite(Number(artifact.size))
+          ? ` · ${Math.max(1, Math.round(Number(artifact.size) / 1024))} KB`
+          : "";
+        details.textContent = `${fileType}${fileSize}`;
+
         card.appendChild(link);
         card.appendChild(details);
         container.appendChild(card);
       }
+
+      function findArtifacts(event) {
+        if (!event || typeof event !== "object") return [];
+        const candidates = [
+          event.artifacts,
+          event.data?.artifacts,
+          event.result?.artifacts,
+          event.data?.result?.artifacts
+        ];
+        for (const candidate of candidates) {
+          if (Array.isArray(candidate)) return candidate;
+        }
+        /* Some artifact tool responses return one metadata object. */
+        const single = event.artifact || event.data?.artifact || event.result;
+        if (single && typeof single === "object" && (single.artifact_id || single.id)) {
+          return [single];
+        }
+        if (event.artifact_id || event.id) return [event];
+        return [];
+      }
+
       /* =====================================================
          9.11 SERVER-SENT EVENT (SSE) PARSER
          =====================================================
@@ -1670,12 +1704,9 @@
                    ------------------------------------- */
                 case "end":
                   completed = true;
-                  const completedArtifacts = event.artifacts || event.data?.artifacts;
-                  if (Array.isArray(completedArtifacts)) {
-                    completedArtifacts.forEach(artifact => {
-                      addArtifact(artifact, answerElement);
-                    });
-                  }
+                  findArtifacts(event).forEach(artifact => {
+                    addArtifact(artifact, answerElement);
+                  });
                   break;
                 /* -------------------------------------
                    ERROR EVENT
@@ -1724,12 +1755,9 @@
               }
               if (finalEvent.type === "end") {
                 completed = true;
-                const finalArtifacts = finalEvent.artifacts || finalEvent.data?.artifacts;
-                if (Array.isArray(finalArtifacts)) {
-                  finalArtifacts.forEach(artifact => {
-                    addArtifact(artifact, answerElement);
-                  });
-                }
+                findArtifacts(finalEvent).forEach(artifact => {
+                  addArtifact(artifact, answerElement);
+                });
               }
             }
           }
