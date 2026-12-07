@@ -329,6 +329,101 @@
       color: #1F4E79;
     }
 
+    .chat-icon-button,
+    .chat-message-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 7px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #737373;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: color .15s ease, background-color .15s ease;
+    }
+    .chat-icon-button:hover,
+    .chat-message-action:hover {
+      color: #1F4E79;
+      background: #f1f5f9;
+    }
+    .chat-icon-button:focus-visible,
+    .chat-message-action:focus-visible,
+    .chat-launcher:focus-visible,
+    #chat-send:focus-visible {
+      outline: 2px solid #6ba3d6;
+      outline-offset: 2px;
+    }
+    .chat-icon-button svg,
+    .chat-message-action svg,
+    .chat-launcher svg,
+    .chat-artifact-download svg {
+      display: block;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+    }
+    #chat-new {
+      width: 38px;
+      height: 38px;
+      padding: 7px;
+    }
+    #chat-new svg { width: 24px; height: 24px; flex-basis: 24px; }
+    .chat-header-actions { gap: 5px; }
+    .chat-launcher {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+    }
+    .chat-launcher svg { width: 23px; height: 23px; flex-basis: 23px; }
+    .chat-message {
+      position: relative;
+    }
+    .chat-message-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 3px;
+      margin-top: 7px;
+      opacity: .78;
+    }
+    .chat-message-action {
+      width: 30px;
+      height: 30px;
+      padding: 6px;
+    }
+    .chat-message-action svg { width: 17px; height: 17px; flex-basis: 17px; }
+    .chat-message-action span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .chat-artifact-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #1e6bb8;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .chat-artifact-download svg { width: 21px; height: 21px; flex-basis: 21px; }
+    .chat-artifact-download:hover { text-decoration: underline; }
+    .chat-editing-note {
+      margin: 0 0 7px 4px;
+      color: #6b7280;
+      font-size: 11px;
+    }
+
     /* Icon-only New Chat button, with a transparent background. */
     #chat-new {
       display: inline-flex;
@@ -618,6 +713,12 @@
         width: calc(100vw - 24px);
         height: min(650px, calc(100vh - 85px));
       }
+      .chat-header { padding: 13px 12px; }
+      .chat-header-title { font-size: 15px; }
+      .chat-header-actions { gap: 2px; }
+      .chat-icon-button { width: 34px; height: 34px; }
+      .chat-message { max-width: 96%; }
+
     }
   </style>
 </head>
@@ -766,8 +867,14 @@
        ===================================================== -->
   <div id="docsgpt-chat">
     <!-- CHAT LAUNCHER -->
-    <button class="chat-launcher" id="chat-launcher">
-      Ask the AI Assistant
+    <button class="chat-launcher" id="chat-launcher" type="button"
+      aria-label="Open Visualization Guidance Assistant">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="4" y="7" width="16" height="13" rx="4" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 3.5V7M9 13h.01M15 13h.01M9 16.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="3" r="1.4" fill="currentColor"/>
+      </svg>
+      <span>Ask the AI Assistant</span>
     </button>
     <!-- MAIN CHAT WINDOW -->
     <section
@@ -794,21 +901,9 @@
             title="Start a new conversation"
             aria-label="New chat"
           >
-            <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-              <path
-                d="M22.5 6.5H10.5C8.3 6.5 6.5 8.3 6.5 10.5V29.5C6.5 31.7 8.3 33.5 10.5 33.5H29.5C31.7 33.5 33.5 31.7 33.5 29.5V18.5"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M17 25L20 18.5L31.5 7C33.2 5.3 35.9 5.3 37.6 7C39.3 8.7 39.3 11.4 37.6 13.1L26 24.5L17 25Z"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5H6.5A2.5 2.5 0 0 0 4 7.5v10A2.5 2.5 0 0 0 6.5 20h10a2.5 2.5 0 0 0 2.5-2.5V12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="m10 14 1-.2 8.2-8.2a2.1 2.1 0 0 0-3-3L8 11l-.2 3 2.2 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
           <!-- EXPAND / RESTORE CHAT BUTTON -->
@@ -818,8 +913,11 @@
             title="Expand assistant"
             aria-label="Expand assistant"
             aria-pressed="false"
+            type="button"
           >
-            &#x26F6;
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
           </button>
           <!-- CLOSE CHAT BUTTON -->
           <button
@@ -827,8 +925,11 @@
             id="chat-close"
             title="Close assistant"
             aria-label="Close assistant"
+            type="button"
           >
-            &times;
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </button>
         </div>
       </header>
@@ -1105,14 +1206,16 @@
         expandButton.setAttribute("aria-pressed", String(expanded));
         expandButton.setAttribute("aria-label", expanded ? "Restore assistant size" : "Expand assistant");
         expandButton.title = expanded ? "Restore assistant size" : "Expand assistant";
-        expandButton.innerHTML = expanded ? "&#x2750;" : "&#x26F6;";
+        expandButton.innerHTML = expanded
+          ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M3 16h5v5M21 16h-5v5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
       });
       closeButton.addEventListener("click", () => {
         chatWindow.classList.remove("expanded");
         expandButton.setAttribute("aria-pressed", "false");
         expandButton.setAttribute("aria-label", "Expand assistant");
         expandButton.title = "Expand assistant";
-        expandButton.innerHTML = "&#x26F6;";
+        expandButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
         chatWindow.classList.remove("open");
         launcher.style.display = "block";
       });
@@ -1214,6 +1317,59 @@
           pre.insertBefore(copyButton, pre.firstChild);
         });
       }
+      function addMessageActions(element, text, type) {
+        const toolbar = document.createElement("div");
+        toolbar.className = "chat-message-toolbar";
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "chat-message-action";
+        copyButton.title = "Copy message";
+        copyButton.setAttribute("aria-label", "Copy message");
+        copyButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        copyButton.addEventListener("click", async () => {
+          const content = type === "assistant"
+            ? (element.querySelector(".markdown-body")?.innerText || text)
+            : (element.querySelector(".chat-message-text")?.innerText || text);
+          try {
+            await navigator.clipboard.writeText(content);
+            copyButton.title = "Copied";
+            copyButton.setAttribute("aria-label", "Copied");
+            copyButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            setTimeout(() => {
+              copyButton.title = "Copy message";
+              copyButton.setAttribute("aria-label", "Copy message");
+              copyButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+            }, 1400);
+          } catch {
+            copyButton.title = "Clipboard unavailable";
+          }
+        });
+        toolbar.appendChild(copyButton);
+
+        if (type === "user") {
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "chat-message-action";
+          editButton.title = "Edit and resend as a follow-up";
+          editButton.setAttribute("aria-label", "Edit message");
+          editButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5L16.5 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          editButton.addEventListener("click", () => {
+            questionInput.value = element.querySelector(".chat-message-text")?.innerText || text;
+            questionInput.focus();
+            questionInput.setSelectionRange(questionInput.value.length, questionInput.value.length);
+            const note = document.createElement("div");
+            note.className = "chat-editing-note";
+            note.textContent = "Edit your message below. Sending it will submit it as a follow-up in this conversation.";
+            const existing = document.querySelector(".chat-editing-note");
+            if (existing) existing.remove();
+            document.querySelector(".chat-input-area").prepend(note);
+          });
+          toolbar.appendChild(editButton);
+        }
+        element.appendChild(toolbar);
+      }
+
       function createMessage(text, type) {
         const element = document.createElement("div");
         element.className = `chat-message ${type}`;
@@ -1223,8 +1379,12 @@
           element.appendChild(markdownContainer);
           if (text) renderAssistantMarkdown(markdownContainer, text);
         } else {
-          element.textContent = text;
+          const textContainer = document.createElement("div");
+          textContainer.className = "chat-message-text";
+          textContainer.textContent = text;
+          element.appendChild(textContainer);
         }
+        addMessageActions(element, text, type);
         messages.appendChild(element);
         messages.scrollTop = messages.scrollHeight;
         return element;
@@ -1403,7 +1563,9 @@
 
         const link = document.createElement("a");
         link.href = downloadUrl;
-        link.textContent = `↓ Download ${filename}`;
+        link.className = "chat-artifact-download";
+        link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>';
+        link.querySelector("span").textContent = `Download ${filename}`;
         link.setAttribute("download", filename);
         link.setAttribute("rel", "noopener");
 
@@ -1532,6 +1694,7 @@
            ----------------------------------------------- */
         const question = questionInput.value.trim();
         if (!question || isSending) return;
+        document.querySelector(".chat-editing-note")?.remove();
         /* Stop cleanly when a fork has not configured a backend. */
         if (!WORKER_URL) {
           createMessage(
