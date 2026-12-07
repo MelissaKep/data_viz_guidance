@@ -69,7 +69,6 @@ navigation:
       - title: Tree Map
         url: treemap
 
-
   - title: Components
     sub_pages:
       - title: 508 Compliance
@@ -108,10 +107,12 @@ navigation:
         url: typography
       - title: Visualizing Uncertainty
         url: uncertainty
+
   - title: Additional Information
     sub_pages:
       - title: References
         url: references
+
 exclude:
   - review/baseline_originals
   - review/proposed_before_combination
