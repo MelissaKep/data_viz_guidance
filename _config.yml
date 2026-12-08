@@ -3,7 +3,7 @@
 
 title:  Data Visualization Guidance
 description: Draft guidance developed to help devopers create high-quality data visualization.
-url: "https://melissakep.github.io/"
+url: "https://emolfino-census.github.io"
 baseurl: "/data_viz_guidance"
 
 # Cloudflare Worker URL for the embedded DocsGPT chatbot
