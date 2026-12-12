@@ -669,6 +669,9 @@
       user-select: none;
     }
     .chat-activity summary::-webkit-details-marker { display: none; }
+    .chat-activity-heading-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+    .chat-activity-thoughts summary { color: #7860a5; }
+    .chat-activity-thoughts .chat-activity-list { padding-left: 1px; }
     .chat-activity summary::before {
       content: "▸";
       color: #1F4E79;
@@ -2043,25 +2046,30 @@
         element.appendChild(toolbar);
       }
 
-      function createActivityPanel(element) {
+      function createActivityPanel(element, kind = "reasoning") {
+        if (!element) return null;
+        const property = kind === "thoughts" ? "_chatThoughts" : "_chatActivity";
+        if (element[property]) return element[property];
+
         const panel = document.createElement("details");
-        panel.className = "chat-activity";
+        panel.className = `chat-activity chat-activity-${kind}`;
         panel.open = false;
 
         const summary = document.createElement("summary");
-        const reasoningIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        reasoningIcon.setAttribute("viewBox", "0 0 24 24");
-        reasoningIcon.setAttribute("fill", "none");
-        reasoningIcon.setAttribute("stroke", "currentColor");
-        reasoningIcon.setAttribute("stroke-width", "1.8");
-        reasoningIcon.setAttribute("stroke-linecap", "round");
-        reasoningIcon.setAttribute("stroke-linejoin", "round");
-        reasoningIcon.setAttribute("aria-hidden", "true");
-        reasoningIcon.style.width = "22px";
-        reasoningIcon.style.height = "22px";
-        reasoningIcon.innerHTML = '<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 8a5 5 0 0 0 0 10Z"></path>';
-        summary.appendChild(reasoningIcon);
-        summary.appendChild(document.createTextNode("Reasoning"));
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("fill", "none");
+        icon.setAttribute("stroke", "currentColor");
+        icon.setAttribute("stroke-width", "1.8");
+        icon.setAttribute("stroke-linecap", "round");
+        icon.setAttribute("stroke-linejoin", "round");
+        icon.setAttribute("aria-hidden", "true");
+        icon.classList.add("chat-activity-heading-icon");
+        icon.innerHTML = kind === "thoughts"
+          ? '<path d="M9 18h6M10 22h4"></path><path d="M8 14c-1.3-1.1-2-2.7-2-4.5a6 6 0 1 1 12 0c0 1.8-.7 3.4-2 4.5-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"></path>'
+          : '<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 8a5 5 0 0 0 0 10Z"></path>';
+        summary.appendChild(icon);
+        summary.appendChild(document.createTextNode(kind === "thoughts" ? "Thoughts" : "Reasoning"));
 
         const status = document.createElement("span");
         status.className = "chat-activity-status";
@@ -2070,22 +2078,22 @@
 
         const list = document.createElement("ol");
         list.className = "chat-activity-list";
-        panel.appendChild(summary);
-        panel.appendChild(list);
+        panel.append(summary, list);
 
-        element._chatActivity = {
-          panel,
-          list,
-          status,
-          items: new Map()
-        };
-        element.appendChild(panel);
-        return element._chatActivity;
+        const activity = { panel, list, status, items: new Map(), kind };
+        element[property] = activity;
+        if (kind === "reasoning") element._chatActivity = activity;
+
+        // Keep the two panels adjacent and place them before the answer text.
+        const markdown = element.querySelector(".markdown-body");
+        if (markdown) element.insertBefore(panel, markdown);
+        else element.appendChild(panel);
+        return activity;
       }
 
-      function updateActivity(element, key, label, state = "completed") {
-        if (!element) return;
-        const activity = element._chatActivity || createActivityPanel(element);
+      function updateActivity(element, key, label, state = "completed", kind = "reasoning") {
+        if (!element || !label) return;
+        const activity = createActivityPanel(element, kind);
         let item = activity.items.get(key);
 
         if (!item) {
@@ -2096,17 +2104,15 @@
           const dot = document.createElement("span");
           dot.className = "chat-activity-dot";
           dot.setAttribute("aria-hidden", "true");
-          if (key === "reasoning") {
+          if (kind === "thoughts") {
             dot.classList.add("chat-thought-icon");
             dot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"></path><path d="M8 14c-1.3-1.1-2-2.7-2-4.5a6 6 0 1 1 12 0c0 1.8-.7 3.4-2 4.5-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"></path></svg>';
           }
 
           const title = document.createElement("span");
           title.className = "chat-activity-label";
-
           const stateLabel = document.createElement("span");
           stateLabel.className = "chat-activity-state";
-
           item.append(dot, title, stateLabel);
           activity.list.appendChild(item);
           activity.items.set(key, item);
@@ -2114,14 +2120,12 @@
 
         item.dataset.status = state;
         item.querySelector(".chat-activity-label").textContent = label;
-
         const stateText = {
           active: "In progress",
           completed: "Completed",
           error: "Failed",
           waiting: "Waiting"
         }[state] || state;
-
         item.querySelector(".chat-activity-state").textContent = stateText;
         activity.status.textContent = state === "completed" ? "Updated" :
           state === "error" ? "Needs attention" :
@@ -2130,8 +2134,12 @@
 
       function setActivityComplete(element, label = "Response complete") {
         if (!element?._chatActivity) return;
-        updateActivity(element, "turn-complete", label, "completed");
+        updateActivity(element, "turn-complete", label, "completed", "reasoning");
         element._chatActivity.status.textContent = "Complete";
+        if (element._chatThoughts) {
+          updateActivity(element, "thoughts-complete", "Activity summary complete", "completed", "thoughts");
+          element._chatThoughts.status.textContent = "Complete";
+        }
       }
 
       function createMessage(text, type) {
@@ -2527,9 +2535,10 @@
          Indicates that the response has completed and may
          contain generated artifact metadata.
          thought, tool_call, research and workflow events:
-         These update the public activity timeline. Raw
-         reasoning text is not displayed verbatim; the UI
-         shows high-level progress and tool status.
+         These update separate Thoughts and Reasoning activity
+         panels. Private thought text is not rendered verbatim;
+         the interface displays concise, user-facing summaries
+         and available tool/workflow statuses instead.
          IMPORTANT:
          The parser is based on the DocsGPT stream event
          structure observed during testing. If DocsGPT
@@ -2572,10 +2581,21 @@
         if (!answerElement) return;
 
         switch (event.type) {
-          case "thought":
-            // Show high-level progress without displaying private reasoning text verbatim.
-            updateActivity(answerElement, "reasoning", "Analyzing the request and available context", "active");
+          case "thought": {
+            // DocsGPT may stream private internal thought text. Do not render that
+            // text verbatim. Show a concise, user-facing activity summary instead.
+            // Repeated thought events update one live status row rather than
+            // exposing or accumulating internal chain-of-thought content.
+            const safeSummary = "Reviewing the question and relevant context";
+            updateActivity(
+              answerElement,
+              "current-thought-summary",
+              safeSummary,
+              "active",
+              "thoughts"
+            );
             break;
+          }
 
           case "tool_call": {
             const toolName = data.tool_name || event.tool_name || "Assistant tool";
