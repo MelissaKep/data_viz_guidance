@@ -669,9 +669,6 @@
       user-select: none;
     }
     .chat-activity summary::-webkit-details-marker { display: none; }
-    .chat-activity-heading-icon { width: 22px; height: 22px; flex: 0 0 22px; }
-    .chat-activity-thoughts summary { color: #7860a5; }
-    .chat-activity-thoughts .chat-activity-list { padding-left: 1px; }
     .chat-activity summary::before {
       content: "▸";
       color: #1F4E79;
@@ -693,7 +690,7 @@
     }
     .chat-activity-item {
       display: grid;
-      grid-template-columns: 18px minmax(0, 1fr) auto;
+      grid-template-columns: 10px minmax(0, 1fr) auto;
       align-items: start;
       gap: 8px;
       min-width: 0;
@@ -706,21 +703,6 @@
       border-radius: 50%;
       background: #9aa5b1;
     }
-    .chat-activity-dot.chat-thought-icon {
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      width: 16px;
-      height: 18px;
-      margin-top: 0;
-      border-radius: 0;
-      background: transparent !important;
-      box-shadow: none !important;
-      animation: none !important;
-      color: #7b63a9;
-    }
-    .chat-thought-icon svg { width: 16px; height: 16px; }
-    .chat-activity-item[data-status="active"] .chat-thought-icon { color: #1e6bb8; }
     .chat-activity-item[data-status="active"] .chat-activity-dot {
       background: #1e6bb8;
       box-shadow: 0 0 0 3px rgba(30,107,184,.13);
@@ -766,55 +748,11 @@
       font-size: 12px;
       overflow-wrap: anywhere;
     }
-    .chat-sources details > summary {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      min-height: 38px;
-      padding: 3px 8px;
-      border: 0;
-      border-radius: 24px;
-      background: transparent;
+    .chat-sources summary {
       cursor: pointer;
-      list-style: none;
-      color: #555b65;
+      color: #555;
       font-weight: 700;
-      user-select: none;
-      transition: background .15s ease;
-    }
-    .chat-sources details > summary:hover { background: #f4f1fa; }
-    .chat-sources-icon {
-      width: 22px;
-      height: 22px;
-      flex: 0 0 22px;
-      color: #68717d;
-    }
-    .chat-source-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 36px;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 22px;
-      background: #eee8fa;
-      color: #7955bd;
-      font-size: 14px;
-      font-weight: 700;
-      box-sizing: border-box;
-    }
-    .chat-sources details > summary::-webkit-details-marker { display: none; }
-    .chat-sources details > summary::after {
-      content: "›";
-      margin-left: 2px;
-      color: #777;
-      font-size: 22px;
-      line-height: 1;
-      transform: rotate(0deg);
-      transition: transform .15s ease;
-    }
-    .chat-sources details[open] > summary::after {
-      transform: rotate(90deg);
+      padding: 3px 0 6px;
     }
     .chat-source-item {
       box-sizing: border-box;
@@ -842,32 +780,18 @@
     }
     .chat-source-location { font-size: 11px; }
     .chat-citation {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 25px;
-      height: 23px;
-      margin: 0 3px;
-      padding: 0 7px;
+      display: inline;
+      padding: 0 2px;
       border: 0;
-      border-radius: 20px;
-      background: #eee8fa;
-      color: #7955bd;
+      background: transparent;
+      color: #1e6bb8;
       font: inherit;
-      font-size: 12px;
       font-weight: 700;
-      line-height: 1;
       cursor: pointer;
-      text-decoration: none;
-      vertical-align: middle;
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
-    .chat-citation:hover,
-    .chat-citation:focus-visible {
-      background: #ded2f3;
-      color: #56358f;
-      outline: 2px solid #bba5e3;
-      outline-offset: 1px;
-    }
+    .chat-citation:hover { color: #163b5c; }
     .chat-sources strong {
       display: block;
       margin-bottom: 6px;
@@ -1909,9 +1833,6 @@
                 return;
               }
 
-              // DocsGPT citation numbers are 1-based and follow the ordered
-              // source-passage list. mergeSources() intentionally preserves
-              // every passage, including repeated URLs/titles.
               const source = sourceList[index - 1] || {};
               const sourceTitle = source.title || source.filename || source.name || `Source ${index}`;
               const snippet = source.text || source.content || source.snippet || source.chunk || "";
@@ -1919,7 +1840,7 @@
               button.type = "button";
               button.className = "chat-citation";
               button.dataset.sourceIndex = String(index - 1);
-              button.textContent = String(index);
+              button.textContent = `[${index}]`;
               button.title = snippet
                 ? `${sourceTitle}: ${String(snippet).slice(0, 240)}`
                 : `Show ${sourceTitle}`;
@@ -2046,30 +1967,13 @@
         element.appendChild(toolbar);
       }
 
-      function createActivityPanel(element, kind = "reasoning") {
-        if (!element) return null;
-        const property = kind === "thoughts" ? "_chatThoughts" : "_chatActivity";
-        if (element[property]) return element[property];
-
+      function createActivityPanel(element) {
         const panel = document.createElement("details");
-        panel.className = `chat-activity chat-activity-${kind}`;
-        panel.open = false;
+        panel.className = "chat-activity";
+        panel.open = true;
 
         const summary = document.createElement("summary");
-        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        icon.setAttribute("viewBox", "0 0 24 24");
-        icon.setAttribute("fill", "none");
-        icon.setAttribute("stroke", "currentColor");
-        icon.setAttribute("stroke-width", "1.8");
-        icon.setAttribute("stroke-linecap", "round");
-        icon.setAttribute("stroke-linejoin", "round");
-        icon.setAttribute("aria-hidden", "true");
-        icon.classList.add("chat-activity-heading-icon");
-        icon.innerHTML = kind === "thoughts"
-          ? '<path d="M9 18h6M10 22h4"></path><path d="M8 14c-1.3-1.1-2-2.7-2-4.5a6 6 0 1 1 12 0c0 1.8-.7 3.4-2 4.5-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"></path>'
-          : '<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 8a5 5 0 0 0 0 10Z"></path>';
-        summary.appendChild(icon);
-        summary.appendChild(document.createTextNode(kind === "thoughts" ? "Thoughts" : "Reasoning"));
+        summary.appendChild(document.createTextNode("Live activity"));
 
         const status = document.createElement("span");
         status.className = "chat-activity-status";
@@ -2078,22 +1982,22 @@
 
         const list = document.createElement("ol");
         list.className = "chat-activity-list";
-        panel.append(summary, list);
+        panel.appendChild(summary);
+        panel.appendChild(list);
 
-        const activity = { panel, list, status, items: new Map(), kind };
-        element[property] = activity;
-        if (kind === "reasoning") element._chatActivity = activity;
-
-        // Keep the two panels adjacent and place them before the answer text.
-        const markdown = element.querySelector(".markdown-body");
-        if (markdown) element.insertBefore(panel, markdown);
-        else element.appendChild(panel);
-        return activity;
+        element._chatActivity = {
+          panel,
+          list,
+          status,
+          items: new Map()
+        };
+        element.appendChild(panel);
+        return element._chatActivity;
       }
 
-      function updateActivity(element, key, label, state = "completed", kind = "reasoning") {
-        if (!element || !label) return;
-        const activity = createActivityPanel(element, kind);
+      function updateActivity(element, key, label, state = "completed") {
+        if (!element) return;
+        const activity = element._chatActivity || createActivityPanel(element);
         let item = activity.items.get(key);
 
         if (!item) {
@@ -2104,15 +2008,13 @@
           const dot = document.createElement("span");
           dot.className = "chat-activity-dot";
           dot.setAttribute("aria-hidden", "true");
-          if (kind === "thoughts") {
-            dot.classList.add("chat-thought-icon");
-            dot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"></path><path d="M8 14c-1.3-1.1-2-2.7-2-4.5a6 6 0 1 1 12 0c0 1.8-.7 3.4-2 4.5-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"></path></svg>';
-          }
 
           const title = document.createElement("span");
           title.className = "chat-activity-label";
+
           const stateLabel = document.createElement("span");
           stateLabel.className = "chat-activity-state";
+
           item.append(dot, title, stateLabel);
           activity.list.appendChild(item);
           activity.items.set(key, item);
@@ -2120,12 +2022,14 @@
 
         item.dataset.status = state;
         item.querySelector(".chat-activity-label").textContent = label;
+
         const stateText = {
           active: "In progress",
           completed: "Completed",
           error: "Failed",
           waiting: "Waiting"
         }[state] || state;
+
         item.querySelector(".chat-activity-state").textContent = stateText;
         activity.status.textContent = state === "completed" ? "Updated" :
           state === "error" ? "Needs attention" :
@@ -2134,12 +2038,8 @@
 
       function setActivityComplete(element, label = "Response complete") {
         if (!element?._chatActivity) return;
-        updateActivity(element, "turn-complete", label, "completed", "reasoning");
+        updateActivity(element, "turn-complete", label, "completed");
         element._chatActivity.status.textContent = "Complete";
-        if (element._chatThoughts) {
-          updateActivity(element, "thoughts-complete", "Activity summary complete", "completed", "thoughts");
-          element._chatThoughts.status.textContent = "Complete";
-        }
       }
 
       function createMessage(text, type) {
@@ -2259,32 +2159,10 @@
         wrapper.className = "chat-sources";
 
         const details = document.createElement("details");
-        // Match the DocsGPT widget pattern: keep the source list
-        // collapsed initially while showing its total count.
-        details.open = false;
+        details.open = true;
 
         const summary = document.createElement("summary");
-        summary.setAttribute("aria-label", `Show ${sourceList.length} sources`);
-
-        const databaseIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        databaseIcon.setAttribute("viewBox", "0 0 24 24");
-        databaseIcon.setAttribute("fill", "none");
-        databaseIcon.setAttribute("stroke", "currentColor");
-        databaseIcon.setAttribute("stroke-width", "1.8");
-        databaseIcon.setAttribute("stroke-linecap", "round");
-        databaseIcon.setAttribute("stroke-linejoin", "round");
-        databaseIcon.setAttribute("aria-hidden", "true");
-        databaseIcon.classList.add("chat-sources-icon");
-        databaseIcon.innerHTML = '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>';
-
-        const sourcesLabel = document.createElement("span");
-        sourcesLabel.textContent = "Sources";
-
-        const countBadge = document.createElement("span");
-        countBadge.className = "chat-source-count";
-        countBadge.textContent = String(sourceList.length);
-
-        summary.append(databaseIcon, sourcesLabel, countBadge);
+        summary.textContent = `Sources (${sourceList.length})`;
         details.appendChild(summary);
 
         const list = document.createElement("div");
@@ -2307,7 +2185,7 @@
             titleElement.rel = "noopener noreferrer";
             titleElement.className = "chat-source-link";
           }
-          titleElement.textContent = `${index + 1}. ${title}`;
+          titleElement.textContent = `[${index + 1}] ${title}`;
           item.appendChild(titleElement);
 
           const snippet = getSourceSnippet(source);
@@ -2335,12 +2213,7 @@
 
         details.appendChild(list);
         wrapper.appendChild(details);
-
-        // Place Sources before the activity panel and answer, as in
-        // the DocsGPT widget. Citation buttons still open and highlight
-        // the matching source item inside this accordion.
-        const activityPanel = container._chatActivity?.panel;
-        container.insertBefore(wrapper, activityPanel || container.firstChild);
+        container.appendChild(wrapper);
       }
 
       function normalizeSourcePayload(event) {
@@ -2361,29 +2234,18 @@
       }
 
       function mergeSources(existing, incoming) {
-        // IMPORTANT: Do not deduplicate sources by URL, path, or title.
-        // DocsGPT numbers the individual retrieved document passages in the
-        // order they are supplied to the model. Multiple passages can come
-        // from the same file or webpage but still have different citation
-        // numbers, such as [8], [13], and [16]. Deduplicating by URL/title
-        // shifts the array positions and breaks those citation links.
-        const merged = Array.isArray(existing) ? [...existing] : [];
-        if (!Array.isArray(incoming)) {
-          if (incoming && typeof incoming === "object") merged.push(incoming);
-          else if (typeof incoming === "string" && incoming.trim()) merged.push(incoming);
-          return merged;
-        }
+        const merged = [...(existing || [])];
+        const seen = new Set(merged.map(source =>
+          String(source?.url || source?.source || source?.title || JSON.stringify(source))
+        ));
 
-        for (const source of incoming) {
-          if (Array.isArray(source)) {
-            merged.push(...source);
-          } else if (source && typeof source === "object") {
-            merged.push(source);
-          } else if (typeof source === "string" && source.trim()) {
+        for (const source of incoming || []) {
+          const key = String(source?.url || source?.source || source?.title || JSON.stringify(source));
+          if (!seen.has(key)) {
+            seen.add(key);
             merged.push(source);
           }
         }
-
         return merged;
       }
 
@@ -2535,10 +2397,9 @@
          Indicates that the response has completed and may
          contain generated artifact metadata.
          thought, tool_call, research and workflow events:
-         These update separate Thoughts and Reasoning activity
-         panels. Private thought text is not rendered verbatim;
-         the interface displays concise, user-facing summaries
-         and available tool/workflow statuses instead.
+         These update the public activity timeline. Raw
+         reasoning text is not displayed verbatim; the UI
+         shows high-level progress and tool status.
          IMPORTANT:
          The parser is based on the DocsGPT stream event
          structure observed during testing. If DocsGPT
@@ -2581,21 +2442,10 @@
         if (!answerElement) return;
 
         switch (event.type) {
-          case "thought": {
-            // DocsGPT may stream private internal thought text. Do not render that
-            // text verbatim. Show a concise, user-facing activity summary instead.
-            // Repeated thought events update one live status row rather than
-            // exposing or accumulating internal chain-of-thought content.
-            const safeSummary = "Reviewing the question and relevant context";
-            updateActivity(
-              answerElement,
-              "current-thought-summary",
-              safeSummary,
-              "active",
-              "thoughts"
-            );
+          case "thought":
+            // Show high-level progress without displaying private reasoning text verbatim.
+            updateActivity(answerElement, "reasoning", "Analyzing the request and available context", "active");
             break;
-          }
 
           case "tool_call": {
             const toolName = data.tool_name || event.tool_name || "Assistant tool";
